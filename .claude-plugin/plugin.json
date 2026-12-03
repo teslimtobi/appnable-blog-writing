@@ -1,0 +1,16 @@
+{
+  "name": "appnable-blog-writing",
+  "version": "2.2.0",
+  "description": "Appnable Blog Writing: SEO blog agent for Appnable, KoKoodi and StGatherly. UK keyword research with free SEO tools, Appnable-specific blogs in UK English as Word documents, and a pre-publish checklist review, following the Appnable Blog Writing Guidelines.",
+  "author": {
+    "name": "Appnable"
+  },
+  "homepage": "https://www.appnable.com",
+  "keywords": [
+    "seo",
+    "content writing",
+    "keyword research",
+    "appnable",
+    "kokoodi"
+  ]
+}

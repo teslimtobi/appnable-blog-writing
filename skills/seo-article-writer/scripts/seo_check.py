@@ -23,6 +23,7 @@ from docx import Document
 from docx.oxml.ns import qn
 
 N_IMAGES = 0
+NO_ALT = 0
 READ_RE = re.compile(r'^\s*(also read|read also)\s*:', re.I)
 CONCL_RE = re.compile(r'final thoughts|conclusion|in summary|wrapping up|next steps|^ready to', re.I)
 FAQ_RE = re.compile(r'\bfaqs?\b|frequently asked', re.I)
@@ -30,7 +31,7 @@ READ_H_RE = re.compile(r'^\s*(read also|also read|related (articles|blogs|readin
 CHECK_RE = re.compile(r'pre-publish checklist', re.I)
 REF_RE = re.compile(r'^\s*(references|sources|bibliography)\s*$', re.I)
 OWN_DOMAINS = ('appnable.com', 'kokoodi.com')
-CTA_RE = re.compile(r'\b(book|download|contact|get in touch|talk to|speak to|schedule|request)\b', re.I)
+CTA_RE = re.compile(r'\bbook a call\b|\bdownload\b', re.I)
 
 US_SPELLINGS = {
     r'\b(organi|optimi|reali|recogni|priori|standardi|digiti|authori|customi|minimi|maximi|summari|utili|categori|emphasi|centrali|moderni|personali|visuali|monetis)z(e|es|ed|ing|ation|ations)\b': 'use -ise/-isation',
@@ -42,6 +43,7 @@ US_SPELLINGS = {
     r'\bcanceled\b': 'cancelled', r'\blicense\b(?= (fee|holder|cost|agreement|key))': 'licence (noun)',
     r'\bcheck(s)? (payment|book)\b': 'cheque', r'\bfulfill\b': 'fulfil',
 }
+STOCK = ['the catch is', 'the results are on record', 'speaks for itself', 'speak for themselves', "here's the thing", 'here\u2019s the thing', 'make no mistake', "let's be honest", 'the bottom line']
 BANNED = ['delve', 'leverage', 'robust', 'testament', 'crucial', 'game-changer', 'game changer', 'beacon', 'tapestry',
           'it is important to note', "it's important to note", "in today's fast-paced world", 'fast-paced world', 'at its core']
 IMAGE_DOMAINS = ('unsplash.com', 'pexels.com', 'pixabay.com', 'undraw.co', 'manypixels.co', 'streamlinehq.com')
@@ -101,6 +103,9 @@ def load(path):
     rels = doc.part.rels
     global N_IMAGES
     N_IMAGES = len(doc.element.body.findall('.//' + qn('w:drawing')))
+    global NO_ALT
+    NO_ALT = sum(1 for dp in doc.element.body.iter('{http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing}docPr')
+                 if not (dp.get('descr') or '').strip())
     header, paras, started = {}, [], False
     for p in doc.paragraphs:
         text = p.text.strip()
@@ -116,7 +121,8 @@ def load(path):
         if lvl and CHECK_RE.search(text):
             break
         if text:
-            paras.append({'text': text, 'level': lvl, 'links': links_of(p, rels)})
+            is_list = p._p.pPr is not None and p._p.pPr.numPr is not None
+            paras.append({'text': text, 'level': lvl, 'links': links_of(p, rels), 'list': is_list})
     return header, paras
 
 
@@ -186,6 +192,9 @@ def main():
 
     # 2. Title and meta
     ok(len(title) < 60, f'Title {len(title)} characters (under 60): "{title}"')
+    ok(':' not in title, 'No colon in the title (Mr Tosin\'s standard)')
+    kp = header.get('uk search volume (keyword planner)', '')
+    ok(bool(re.search(r'\d', kp)), f'Keyword Planner UK range recorded in the header ({kp or "missing"})')
     meta = re.sub(r'\s*\(\d+\s*characters?\)\s*$', '', header.get('meta description', ''))
     if meta:
         ok(140 <= len(meta) <= 160, f'Meta description {len(meta)} characters (140-160)')
@@ -224,7 +233,7 @@ def main():
     if 'conclusion_heading' in s:
         ok(60 <= cw <= 100, f'Conclusion {cw} words (60-100)', 'WARN')
         last = s['conclusion'][-1]['text'] if s['conclusion'] else ''
-        ok(bool(CTA_RE.search(last)), 'Conclusion ends with a call to action', 'WARN')
+        ok(bool(CTA_RE.search(last)), 'Conclusion ends with a lead magnet download or Book a call (matching the post goal in the content tracker)', 'WARN')
     else:
         res('FIX', 'No conclusion section (H2 such as "Final thoughts")')
     ok(not s['refs'], 'No References section at the bottom')
@@ -288,7 +297,7 @@ def main():
     cl = [c for c in CLICHES if c in low and c not in bn]
     ok(not cl, 'No clichés / AI-sounding phrases' + (f': {", ".join(cl)}' if cl else ''), 'WARN')
     dashes = all_text.count('\u2014')
-    ok(dashes <= 2, f'{dashes} em dashes (2 at most)')
+    ok(dashes == 0, f'{dashes} em dashes (none allowed)')
     colon_leads = [p['text'] for p in body_text if re.match(r"^[A-Z][\w'’]*(\s[\w'’]+){0,3}:\s", p['text']) and not READ_RE.match(p['text'])]
     ok(len(colon_leads) <= 1, f'{len(colon_leads)} colon-led summary lines ("The result: ...")', 'WARN')
     triples = re.findall(r"\b(\w+(?: \w+){0,2}), (\w+(?: \w+){0,2}),? and (\w+(?: \w+){0,2})\b", ' '.join(p['text'] for p in body_text))
@@ -334,9 +343,40 @@ def main():
     dyn = [p['text'] for p in counted if 'dynamics 365' in p['text'].lower() and OWN_NAMES.search(p['text'])]
     ok(not dyn, 'No claim that Appnable implements Dynamics 365 (Appnable implements Odoo)', 'WARN')
     ok(N_IMAGES >= 1, f'{N_IMAGES} image(s) or diagram(s) in the blog (a story-telling visual, e.g. the workflow illustration)', 'WARN')
-    diy = re.search(r"\b(diy|do-it-yourself|yourself|in-house|on your own|stalls?|go(es)? wrong|fails?|pitfalls?|why .*appnable|where .* (fail|stall))", ' '.join(sec['heading']['text'] for sec in s['body']), re.I)
-    ok(bool(diy), 'A body section on why Appnable rather than DIY (e.g. "Where DIY ... stalls")', 'WARN')
-    res('INFO', 'Still for people: images (<200 KB, alt text), SME technical review, marketing review, Grammarly UK, read aloud, FAQ page match')
+    ok(NO_ALT == 0, f'Alt text on every image ({NO_ALT} missing)')
+    diy = re.findall(r"\b(diy|do-it-yourself)\b", all_text, re.I)
+    ok(not diy, 'Not framed against "DIY" (compare vendor products, Copilot out of the box or a large consultancy)')
+    alt = re.search(r"vendor|out of the box|consultanc|off-the-shelf|platform vendor", ' '.join(p['text'] for p in body_paras), re.I)
+    ok(bool(alt), 'Compares the real alternatives (vendor products, Copilot out of the box, a large consultancy)', 'WARN')
+    stock = [x for x in STOCK if x in all_text.lower()]
+    ok(not stock, 'No stock phrases' + (f': {", ".join(stock)}' if stock else ''))
+    contrast = re.findall(r"\b(?:it|this|that)(?:['\u2019]s| is) not\b[^.]{1,80}?[,;]\s*(?:it|this|that)(?:['\u2019]s| is)\b"
+                          r"|\bisn['\u2019]t (?:about|the (?:problem|issue))\b[^.]{0,80}?[,;.]\s*(?:it['\u2019]s|it is|\w+ is)\b"
+                          r"|\bnone of (?:these|this|them) (?:are|is) [^.]{1,60}\. (?:they|it) (?:are|is)\b", all_text, re.I)
+    ok(not contrast, f'No "it\'s not X, it\'s Y" contrasts ({len(contrast)} found)')
+    runs = []
+    for p in body_text:
+        if p.get('list'):
+            continue
+        sents = [x for x in re.split(r'(?<=[.!?])\s+', p['text']) if x.strip()]
+        streak = []
+        for x in sents:
+            if words(x) <= 5:
+                streak.append(x)
+                if len(streak) >= 2:
+                    runs.append(' '.join(streak))
+            else:
+                streak = []
+    ok(not runs, f'No runs of very short sentences ({len(runs)} found)', 'WARN')
+    for r_ in runs[:3]:
+        res('INFO', f'  short run: "{r_[:70]}"')
+    intro2 = ' '.join(p['text'] for p in s['intro'][:2])
+    ok(bool(re.search(r'accountab|cost|time to value|risk|budget|spend|return|payback|regulator|audit', intro2, re.I)),
+       'First two paragraphs speak to accountability, cost, time to value or risk', 'WARN')
+    figs = re.findall(r'(?:[\u20ac\u00a3$]\s?\d[\d,.]*\s?[KkMm]?|\b\d[\d,.]*\s?(?:%|per cent|seconds|minutes|hours|fee earners|staff))', ' '.join(p['text'] for p in counted if p['level'] == 0))
+    rep_ = sorted({f for f in figs if figs.count(f) > 1})
+    ok(not rep_, 'No proof point used twice in the post' + (f' (repeated: {", ".join(rep_)})' if rep_ else ''), 'WARN')
+    res('INFO', 'Still for people: images (<200 KB), SME check before the marketing review, Grammarly UK, read aloud, FAQ page match, variety vs earlier posts, case studies checked against appnable.com/case-studies')
 
     print(f'Blog: {title}')
     for st, msg in results:

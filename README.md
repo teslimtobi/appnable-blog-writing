@@ -1,4 +1,4 @@
-# Appnable Blog Writing plugin for Claude (v2.0.0)
+# Appnable Blog Writing plugin for Claude (v2.2.0)
 
 An SEO blog agent for Appnable (appnable.com) and KoKoodi (kokoodi.com), built on Marketing's **Appnable Blog Writing Guidelines**.
 
@@ -9,6 +9,27 @@ An SEO blog agent for Appnable (appnable.com) and KoKoodi (kokoodi.com), built o
 - **/seo-checklist** command: run the checklist on a draft.
 
 Keep `skills/seo-article-writer/references/appnable-links.md` up to date (FAQ page, Solution pages, published blogs).
+
+## Changes in 2.2.0
+Aligned with the November 2026 Appnable Blog Writing Guidelines, including section 7 (Mr Tosin's writing standards).
+- Guidelines reference rebuilt from the new Word document (replaces the old PDF).
+- No "DIY" framing: posts compare Appnable with vendor products, Copilot out of the box or a large consultancy.
+- AI tells removed: no colons in titles, no em dashes, no runs of very short sentences, no "it's not X, it's Y", no stock phrases.
+- Decision-maker framing (accountability, cost, time to value, risk) within the first two paragraphs.
+- Vary every post (opening, case studies, headings, CTA); no proof point used twice; CTA is a lead magnet download or Book a call.
+- Check before review: case studies checked against appnable.com, SME check before marketing review, alt text on every illustration.
+- Keyword Planner checks for primary and supporting keywords (UK, English); the range is recorded in the header and the tracker.
+- Checklist expanded to 28 items; checker updated with the new automated checks.
+
+## Changes in 2.1.0
+Requested by Mr Tosin following his review of the first two blogs.
+- Google Keyword Planner is now the only source for UK search volume; other tools are for ideas, difficulty and FAQ questions. No topic goes to writing without a Keyword Planner range.
+- New minimum: at least 50 UK searches a month for the primary keyword (10–100 counts as below), with rules for variants, merging or dropping, and an exception for niche, high-intent service topics.
+- Keyword research reads the Appnable Blog Content Tracker for used primary keywords and planned topics.
+- CTA options: a lead magnet download or Book a call, matching the post's goal in the content tracker.
+- ERP supporting keyword: Odoo implementation UK (replaces Dynamics 365 implementation).
+- KoKoodi described as the Appnable Group's product company (software products, business systems and AI-powered solutions).
+- Guidelines and checklist updated to match: checklist item 2 fails if no Keyword Planner range is recorded.
 
 ## Changes in 2.0.0
 - Plugin renamed from appnable-seo to Appnable Blog Writing (appnable-blog-writing). Skills and commands are unchanged. Remove the old appnable-seo plugin after installing this one.

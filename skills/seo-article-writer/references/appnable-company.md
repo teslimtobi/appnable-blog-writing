@@ -40,7 +40,7 @@ Plain, confident, specific, slightly dry. Claims are backed by delivered work, n
 | Name | What it is | Type | Link |
 | --- | --- | --- | --- |
 | Wingato | Engineering, technical delivery and R&D | Group company | https://www.wingato.com |
-| KoKoodi | Products and platforms; AI Office automation | Appnable's own product/platform | https://www.kokoodi.com |
+| KoKoodi | The Appnable Group's product company (software products, business systems and AI-powered solutions) | Appnable's own product company | https://www.kokoodi.com |
 | StGatherly | Multi-tenant membership, communications and giving platform (email, SMS, WhatsApp campaigns from one composer, Gift Aid, events, Entra ID SSO). "We built it, and we run it." | **Appnable's own product** | https://www.stgatherly.com |
 | Pendroply | _details to be added_ | **Client-based app** (built for a client, not owned by Appnable) | _add link_ |
 
